@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 
 interface ArmProps {
@@ -18,7 +19,15 @@ export default function Arm({ armData, isActive, isHovered, isVisited, onClick, 
   const { id, angle, color } = armData;
   
   // Calculate position from center based on angle
-  const radius = 180; // Distance from center
+  // Distance from center: 180px, but never so far that an arm (up to ~40px wide at its edge) leaves a narrow
+  // phone screen. site_qa caught arms 2 and 3 sticking out 8px at 390px wide (2026-11-28, Ace).
+  const fit = () => Math.min(180, Math.max(110, Math.floor(window.innerWidth / 2) - 44));
+  const [radius, setRadius] = useState(() => (typeof window === 'undefined' ? 180 : fit()));
+  useEffect(() => {
+    const onResize = () => setRadius(fit());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const x = Math.cos((angle * Math.PI) / 180) * radius;
   const y = Math.sin((angle * Math.PI) / 180) * radius;
 
